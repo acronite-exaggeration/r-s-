@@ -2,36 +2,26 @@
 
 // _______________________________________ LOADING BLOCK _______________________________________
 
-const GAME_VERSION = '3.3.1';
-
-const gett = id => localStorage.getItem(id);
-
-const ele = id => document.getElementById(id);
-
-const flor = n => (Math.random() * n) | 0;
-
-const rand = (n = 1) => Math.random() * n;
+const GAME_VERSION = '3.3.4',
+gett = id => localStorage.getItem(id),
+ele = id => document.getElementById(id),
+flor = n => (Math.random() * n) | 0,
+rand = (n = 1) => Math.random() * n;
 
 function imgload(w) {
-    const list = [];
-    const ii = [
-        ['000', '111', '222', '333', '444', '555'],
-        ['life', 'graphene', 'statup', 'statdown', 'smoke', 'sparkx', 'explosion', 'e-spark-burst', 'heavy-burst', 'flame'],
+    const list = [], fol = ['bgis/b', 'prototypes/loco', 'prototypes/proto', 'others/'][Math.min(3,w)], r = [4,3,5,9,5,2],
+    ii = [
+        ['life', 'graphene', 'statup', 'statdown', 'smoke', 'sparkx', 'explosion', 'esburst', 'hvburst', 'flame'],
         ['barrel', 'barrelx', 'crate', 'rock', 'scrap', 'scrapx'],
         ['cross', 'burst', 'xgr']
     ];
-    const fol = ['bgis/backg', 'prototypes/loco', 'prototypes/proto', 'others/'][Math.min(3,w)];
-    const r = [4,3,5,9,5,2];
     for (let i = 0; i <= r[w]; i++) {
         const img = new Image();
-        img.src = fol + ii[Math.max(0,w-2)][i] + `.webp?v=${GAME_VERSION}`;
+        img.src = fol + (w < 3 ? i : ii[w-3][i]) + `.webp?v=${GAME_VERSION}`;
         list.push(img);
     }
     return list;
 }
-
-const [backx, trainx, monsterx, obi, offImgs] = [imgload(0), imgload(1), imgload(2), imgload(4), imgload(5)];
-const [lifeImg, gpImg, statUp, statDown, smokeImg, sparkImg, expImg, esburstImg, hvburstImg, flameImg] = imgload(3);
 
 function on(t, ...ids) {
     const z = Number.isInteger(t);
@@ -43,7 +33,7 @@ function on(t, ...ids) {
             e.style.pointerEvents = 'auto';
             e.style.transition = 'opacity 0.7s ease';
             e.style.opacity = 0;
-            e.style.display = z ? 'flex' : 'block';
+            e.style.display = z ? 'block' : 'flex';
             requestAnimationFrame(() => {
                 requestAnimationFrame(() => { e.style.opacity = 1 });
             });
@@ -68,89 +58,142 @@ function off(...ids) {
 
 
 
+// _______________________________________ VARIABLE BLOCK _______________________________________
+
+let trainMax, acc, fri, difi, tops, monsterUp, monsterBase, monsterMax, bgImg, trainImg, monsterImg, trainscale, diesel, bgChange, fide, hide, ww, CW, CH, k, l, editx, resizeTimer, loopA, lastE, eSpark, shaki, advancing, bursting, flashing,
+uploop, doloop, reas, started, lifeX, lifeY, extralife, tsmp, righto, lefto, pressT, challenge, monsta, swich, crash, ski, ending, sidez, textint, interl, colint, pp, gameRunning = false, gamePaused = false,
+isfps = +gett('isfpsc') ?? 1, crystals = [], obstacles = [], gpBlocks = [], signData = [],
+[page, what, line, lastF, cameraX, speedX, remind, reach, border, lasttime, kb, lastly, shiftime, turn, startY, monsterCount, monsterSpeed, gpGot, run, exp, trackk, spdx, dist, generate, lastCleanup, lastOb, frames, lastfpx] = Array(28).fill(0),
+[fOP, mono, requirement, spawner, timer, endx] = [0.75, 1, 50, 20, 400, 70000], [musicOn, colChange, allowed, exuping, popx, braver, braverr, gpgp] = Array(8).fill(true);
+
+const stat = { x: 0 , rtx: false , plot: 0 }, train = { x: 60 , y: 0 , width: 300 , height: 100 , top: true },
+[gameMusic, storyMusic, st, canvas, runup, spdd, distt] = [ele('musicB'), ele('musicV'), ele('storyText'), ele('gameCanvasX'), ele('runnerScore') , ele('trainSpeed') , ele('trainDistance')],
+audios = ['shift', 'treasure', 'explode', 'roarx'].map(name => new Audio(`audios/${name}.mp3?v=${GAME_VERSION}`)),
+cols = ['#85ff85', '#ffd979', '#ff6464', '#63aeff', '#9476fe'], cryCol = ['#00f0ff', '#ff00f0', '#00ff88', '#ffee00', '#ff6600', '#df0000', '#5800df'],
+storiez = [
+    'The year is 2076. A few years ago, something tragic happened... No one knows the full truth. Many believe it was a space attack.',
+    'The outer world was scorched by high-radiation storms and hyper-active thunder, forcing us to hide in the Graphene caves.',
+    "But even these caves aren't safe — Graphene Monsters roam within, mutated by radiation gone wrong, always hunting us.",
+    'The elders say our only goal is to reach the Final Station — the end of this journey — while collecting rare Graphene and staying alive.',
+    'We are the last hope of mankind, defying fate and outrunning death from the very beginning.',
+    "The world was left shattered by chaos, hunger, and steel... Who would've thought old rusty trains would become our last salvation?",
+    'They were heavy, durable, metallic — we modified these trains to shift tracks in hyper-dangerous conditions.',
+    "And now... you're the pilot of this unstoppable beast — shifting rails and dodging doom until the very end.",
+    "These trains are the sci-fi beasts of this era. That's what we call them — RAIL SHIFTER... (*__*)"
+],
+modalData = [[
+    ['Use <strong>Arrow Keys / A & D</strong> to move<br>Press <strong>Space / S / Shift</strong> to switch tracks<br>Screen buttons for Touchscreen clarity...'],
+    ['<strong>M</strong> for Mute-Unmute<br><strong>C</strong> for collecting Graphene or ExtraLife...💰<br><strong>P</strong> for Pause-Resume'],
+    ['Avoid obstacles or you will crash...🚧<br>Stay alert of the Graphene Monster...👾<br>Collect ExtraLife and Benefit your Rail Shifter ❤️'],
+    ['Slow down the <strong>Monster</strong> using ADVANCE...<br>Collect Minimum Graphene to unlock ADVANCE button...🎯<br>Reaching stations saves checkpoints...🚉'],
+    ['Access the Sidebar if got confused...☰<br>After dying, press <strong>Continue button</strong> to resume from last checkpoint<br>Benefit from <strong>Pause-Continue & Music-Toggle</strong> features...'],
+    [`Make top scores and enjoy the GamePlay...!<br>Don't forget to share a Feedback & further queries...<br>/EXAGGERATION/<br>[Version : ${GAME_VERSION}]`]
+],[
+    [`This game was designed and developed by <strong>Acronite Monsta</strong><br>This is the first ever game that I developed<br>All my basics and imagination are here... Enjoy!<br><strong>[Version : ${GAME_VERSION}]</strong>`],
+    [`Brought to you by <strong>Exaggeration</strong> gaming studio...<br>Passionate about games, code, and creativity.. Hope you enjoy playing!<br>Feel free to share feedback & have fun 🎮<br><strong>[Version : ${GAME_VERSION}]</strong>`],
+    ['Games often play a great role in <strong>Entertainment</strong><br>My Homeland and Nature has no artificial competitors!<br>But still games have their own place in each of us...<br><strong>/EXAGGERATION/</strong>']
+]],
+smokers = [], ctx = canvas.getContext('2d'), query = ['🔥 Why these obstacles... Hmm...', '🔥 Why only me ─ *****', '🔥 Damn... This monster', '🔥 What the Hell ─ *****'],
+[backx, trainx, monsterx, obi, offImgs] = [imgload(0), imgload(1), imgload(2), imgload(4), imgload(5)], [lifeImg, gpImg, statUp, statDown, smokeImg, sparkImg, expImg, esburstImg, hvburstImg, flameImg] = imgload(3);
+
+
+
+
+
+
 // _______________________________________ DIFFICULTY + SKIN SETTINGS _______________________________________
 
-let trainMax, acc, fri, difi, tops, monsterUp, monsterBase, monsterMax, bgImg, trainImg, monsterImg, [trainscale, diesel, bgChange] = [3,false,false];
-
 function editz(ed) {
-    const dt = [ 8, 12, 18, 24, [5, 1], [6, 1.5], [8, 2.7], [10, 5] ];
-    let a;
-
-    if (ed < 5) {
-        trainMax = dt[ed-1] * editx;
+    const dt = [8, 12, 18, 24, [5, 1], [6, 1.5], [8, 2.7], [10, 5]];
+    let a = 'tr';
+    if (ed < 4) {
+        trainMax = dt[ed] * editx;
         acc = trainMax/25;
         fri = trainMax/35;
-        tops = 24/dt[ed-1];
-        a = 'tr';
+        tops = 24/dt[ed];
     } else {
-        [monsterBase, monsterUp] = dt[ed - 1].map(x => x * editx);
-        difi = ed - 5;
+        a = 'mr';
+        [monsterBase, monsterUp] = dt[ed].map(x => x * editx);
+        difi = ed - 4;
         monsterMax = monsterBase * 2;
-        a = 'mrs';
     }
     localStorage.setItem(a + 'Edit', ed);
 }
 
-function setupSelector(slider, options, savedValue, x) {
+function setupSelector(x) {
+    on('selector');
+    ele('tit').innerText = ['Choose Train Speed','Choose Monster Difficulty'][x];
+    ele('dd').innerText = ['More Speed, means Sharp Reflexes...!','Monster troubles more in higher Difficulties!'][x];
+    const [slider, options] = [ele('slidez'), ele('opts')], col = ['#a9942a', '#007f04', '#cd6d00', '#7f0000'], label = ['Slow', 'Fast', 'Easy', 'Hard'], emoji = ['🐢', '😎', '🔥🔥', '⚡⚡⚡', '✌️', '😎', '😈🔥', '☠️☠️☠️'],
+    buttons = options.querySelectorAll('.selectX');
+    slider.value = (+gett(['trEdit','mrEdit'][x]) - x * 4) ?? 1;
+    if (x) [col[0], col[1]] = [col[1], col[0]];
+    buttons.forEach((btn, i) => {
+        if (!(i % 2)) btn.innerText = label[x * 2 + i/2];
+    })
+    
     function updateSlider() {
-        const col = ['#007f04', '#a9942a', '#cd6d00', '#7f0000'];
-        if (x) [col[0], col[1]] = [col[1], col[0]];
-        const emoji = ['🐢', '😎', '🔥🔥', '⚡⚡⚡', '✌️', '😎', '😈🔥', '☠️☠️☠️'];
-        const mgg = ele(x ? 'spd' : 'dft');
-        const value = +slider.value;
-        const index = value - slider.min;
-
-        options.forEach(btn => {
-            const selected = +btn.dataset.value === value;
-            btn.classList.toggle('selected', selected);
-            if (selected) {
-                btn.style.setProperty('--select-color', col[index]);
-            }
+        const value = +slider.value, c = col[value], ii = value + x * 4, pos = value * 100/3;
+        buttons.forEach(btn => {
+            const sel = +btn.dataset.value === value;
+            btn.classList.toggle('selected', sel);
+            if (sel) btn.style.setProperty('--colx', c);
         });
-
-        const pos = ((value - slider.min)/(slider.max - slider.min)) * 100;
         slider.style.setProperty('--slider-pos', `${pos}%`);
-        slider.style.setProperty('--slider-color', col[index]);
-        editz(value);
-        mgg.innerText = emoji[value-1];
+        slider.style.background = c;
+        ele('em').innerText = emoji[ii];
+        editz(ii);
     }
 
-    if (savedValue !== null && savedValue !== undefined) slider.value = savedValue;
-    slider.addEventListener('input', updateSlider);
-
-    options.forEach(btn => {
-        btn.addEventListener('click', () => {
+    buttons.forEach(btn => {
+        btn.onclick = () => {
             slider.value = btn.dataset.value;
             updateSlider();
-        });
+        };
     });
-
+    slider.oninput = updateSlider;
     updateSlider();
 }
 
 function usage(rank, skin) {
-    if (skin === 1) {
+    let d = 'bg';
+    if (skin === 0) {
         bgChange = false;
-        bgImg = backx[rank - 1];
-    } else if (skin === 2) {
-        trainImg = trainx[rank - 1];
-        diesel = rank % 2 === 1;
+        bgImg = backx[rank];
+    } else if (skin === 1) {
+        d = 'tr';
+        trainImg = trainx[rank];
+        diesel = rank % 2 === 0;
         trainscale = diesel ? 3.5 : 3;
         train.width = train.height * trainscale;
-    } else if (skin === 3) {
-        monsterImg = monsterx[rank - 1];
+    } else if (skin === 2) {
+        d = 'mr';
+        monsterImg = monsterx[rank];
     } else {
         bgChange = true;
+        climate();
     }
 
-    const d = skin === 2 ? 'tr' : skin === 3 ? 'mr' : 'bg';
-    const allImgs = document.querySelectorAll(`#${d}Skin img`);
-
-    allImgs.forEach(img => {
-        img.classList.toggle('selected', +img.getAttribute('rank') === rank);
-    });
-
     localStorage.setItem(d + 'Data', JSON.stringify([rank, skin]));
+    const allImgs = document.querySelectorAll(skin === 1 ? '#s2 img' : '#s1 img');
+    allImgs.forEach((img, i) => {
+        if (skin === 2 ? i > 5 : i < 6) {
+            const index = skin === 2 ? i - 6 : i;
+            img.classList.toggle('selected', index === rank);
+        }
+    });
+}
+
+function skinz(s) {
+    ele('ts').innerText = 'Choose Your ' + ['Train','Dimension','Monster'][s];
+    on('skin');
+    [ele('s1').style.display, ele('s2').style.display] = s ? ['flex', 'none'] : ['none', 'block'];
+    if (s) {
+        const imgx = document.querySelectorAll('#s1 img');
+        imgx.forEach((img, i) => {
+            img.style.display = (s === 1 ? i < 6 : i > 5) ? 'block' : 'none';
+        })
+    }
 }
 
 
@@ -159,52 +202,26 @@ function usage(rank, skin) {
 
 // _______________________________________ MODAL BLOCK _______________________________________
 
-let [page, what, opend] = [0,true,false];
-const instructions = [
-    ['Use <strong>Arrow Keys / A & D</strong> to move', 'Press <strong>Space / S / Shift</strong> to switch tracks', 'Screen buttons for Touchscreen clarity...'],
-    ['<strong>M</strong> for Mute-Unmute', '<strong>C</strong> for collecting Graphene or ExtraLife...💰', '<strong>P</strong> for Pause-Resume'],
-    ["Avoid obstacles or you'll crash...🚧", 'Stay alert of the Graphene Monster...👾', 'Collect ExtraLife and Benefit your Rail Shifter ❤️'],
-    ['Slow down the <strong>Monster</strong> using ADVANCE...', 'Collect Minimum Graphene to unlock ADVANCE button...🎯', 'Reaching stations saves checkpoints...🚉'],
-    ['Access the Sidebar if got confused...☰', 'After dying, press <strong>Continue button</strong> to resume from last checkpoint.', 'Benefit from <strong>Pause-Continue & Music-Toggle</strong> features...'],
-    ['Make top scores and enjoy the GamePlay...!', "Don't forget to share a Feedback & further queries...", '/EXAGGERATION/', `[Version : ${GAME_VERSION}]`]
-],
-about = [
-    ['This game was designed and developed by <strong>Acronite Monsta</strong>.', 'This is the first ever game that I developed', 'All my basics and imagination are here... Enjoy!', `<strong>[Version : ${GAME_VERSION}]</strong`],
-    ['Brought to you by <strong>Exaggeration</strong> gaming studio...', 'Passionate about games, code, and creativity.. Hope you enjoy playing!', 'Feel free to share feedback & have fun 🎮', `<strong>[Version : ${GAME_VERSION}]</strong`],
-    ['Games often play a great role in <strong>Entertainment</strong>', 'My Homeland and Nature has no artificial competitors!', 'But still games have their own place in each of us...', '<strong>/EXAGGERATION/</strong>']
-];
-
-function showing(pg) {
-    let contents = ``;
-    ele('headi').innerHTML = `<h1><strong>${what ? '📘 Game Instructions' : '👨‍💻 About the Developer'}</strong></h1>`;
-    const it = what ? instructions : about;
-    it[pg].forEach(i => contents += `<h4>${i}</h4>`);
-    ele('content').innerHTML = contents;
-    ele('previous').style.display = pg === 0 ? 'none' : 'block';
-    ele ('next').style.display = pg === it.length - 1 ? 'none' : 'block';
+function showing() {
+    ele('headi').innerText = `${['📘 Game Instructions' ,'👨‍💻 About the Developer'][what]}`;
+    const it = modalData[what];
+    ele('content').innerHTML = it[page];
+    page ? on(1,'previous') : off('previous');
+    page === it.length - 1 ? off('next') : on(1,'next');
 }
 
 function pagerx(t) {
-    const n = (what ? instructions : about).length;
-    if ((t && page > 0) || (!t && page < n - 1)) {
-        t ? page-- : page++;
-        showing(page);
-        sound.currentTime = '0';
-        sound.play();
-    }
+    const n = modalData[what].length, m = page + t;
+    if (ele('modal').style.display !== 'flex' || m < 0 || m >= n) return;
+    page = m;
+    showing();
+    audiox(0);
 }
 
-function opening(a) {
-    what = a != 1;
-    page = 0;
-    opend = true;
-    showing(page);
+function modling(a) {
+    [what, page] = [a,0];
+    showing();
     on('modal');
-}
-
-function closing() {
-    off('modal');
-    opend = false;
 }
 
 
@@ -213,16 +230,9 @@ function closing() {
 
 // _______________________________________ AUDIO BLOCK _______________________________________
 
-let fide, hide, musicOn = true;
-const gameMusic = ele('musicB'),
-storyMusic = ele('musicV'),
-sound = new Audio(`audios/shift.mp3?v=${GAME_VERSION}`),
-treat = new Audio(`audios/treasure.mp3?v=${GAME_VERSION}`);
-
 function fadeOutMusic(m) {
     if (fide) clearInterval(fide);
     const music = m ? gameMusic : storyMusic;
-
     hide = setInterval(() => {
         if (music.volume > 0.05) {
             music.volume -= 0.05;
@@ -239,7 +249,6 @@ function fadeInMusic(m) {
     const music = m ? gameMusic : storyMusic;
     music.play();
     music.volume = 0;
-
     fide = setInterval(() => {
         if (music.volume < 0.95) {
             music.volume += 0.05;
@@ -251,10 +260,16 @@ function fadeInMusic(m) {
 }
 
 function musicToggle() {
-    if (!gameRunning || gamePaused || stuck || crash) return;
+    if (!gameRunning || gamePaused || crash) return;
     musicOn = !musicOn;
     musicOn ? fadeInMusic(1) : fadeOutMusic(1);
     ele('musicBtn').textContent = musicOn ? '🔊' : '🔇';
+}
+
+function audiox(a) {
+    const aud = audios[a];
+    aud.currentTime = '0';
+    aud.play();
 }
 
 
@@ -262,21 +277,6 @@ function musicToggle() {
 
 
 // _______________________________________ VIDEO BLOCK _______________________________________
-
-let colint, textint, interl, [line, colChange, stord] = [0,true,false];
-const st = ele('storyText'), cols = ['#85ff85', '#ffd979', '#ff6464', '#63aeff', '#9476feff'];
-
-const storiez = [
-    'The year is 2076. A few years ago, something tragic happened... No one knows the full truth. Many believe it was a space attack.',
-    'The outer world was scorched by high-radiation storms and hyper-active thunder, forcing us to hide in the Graphene caves.',
-    "But even these caves aren't safe — Graphene Monsters roam within, mutated by radiation gone wrong, always hunting us.",
-    'The elders say our only goal is to reach the Final Station — the end of this journey — while collecting rare Graphene and staying alive.',
-    'We are the last hope of mankind, defying fate and outrunning death from the very beginning.',
-    "The world was left shattered by chaos, hunger, and steel... Who would've thought old rusty trains would become our last salvation?",
-    'They were heavy, durable, metallic — we modified these trains to shift tracks in hyper-dangerous conditions.',
-    "And now... you're the pilot of this unstoppable beast — shifting rails and dodging doom until the very end.",
-    "These trains are the sci-fi beasts of this era. That's what we call them — RAIL SHIFTER... (*__*)"
-];
 
 function coloring() {
     const c = ['#690b0b', '#70540c', '#005b00', '#064385'];
@@ -293,24 +293,21 @@ function coloring() {
     colChange = !colChange;
 }
 
-function showLine(index) {
+function showLine() {
     st.innerText = '';
     let i = 0;
     clearInterval(interl);
-    const line = storiez[index];
+    const l = storiez[line];
     interl = setInterval(() => {
-        st.innerText += line[i];
+        st.innerText += l[i];
         i++;
-        if (i >= line.length) clearInterval(interl);
+        if (i >= l.length) clearInterval(interl);
     }, 40);
 }
 
-function stoppp() {
-    clearInterval(interl);
-    clearInterval(colint);
-    clearInterval(textint);
+function storyEnd() {
+    [interl,colint,textint].forEach(i => clearInterval(i));
     off('storyContainer');
-    stord = false;
     setTimeout(() => {
         ele('nextBtn').innerText = 'NEXT';
         on('skipBtn');
@@ -319,30 +316,32 @@ function stoppp() {
     line = 0;
 }
 
-function storyyy() {
+function story() {
     storyMusic.currentTime = '0';
-    on(2, 'storyContainer');
-    stord = true;
-    showLine(line);
+    on('storyContainer');
+    showLine();
     fadeInMusic();
     st.style.color = cols[flor(5)];
     coloring();
-    colint = setInterval(() => coloring() , 2500);
-    textint = setInterval(() => { st.style.color = cols[flor(5)] } , 7500);
+    colint = setInterval(coloring, 2500);
+    textint = setInterval(() => { st.style.color = cols[flor(5)] } , 7000);
 }
 
 function storyNext() {
+    if (ele('storyContainer').style.display !== 'flex') return;
     line++;
+    audiox(0);
     if (line < storiez.length) {
-        showLine(line);
+        showLine();
         if (line > storiez.length - 2) {
             off('skipBtn');
             ele('nextBtn').innerText = 'END';
         }
     } else {
-        stoppp();
+        storyEnd();
     }
 }
+
 
 
 
@@ -370,25 +369,19 @@ async function goFullscreen() {
 
 function fullx(o) {
     const e = ele('fulBtn');
+    e.style.opacity = '0';
     if (o) {
-        e.style.opacity = 0;
-        setTimeout(() => { e.style.display = 'none' }, 800);
+        pp = setTimeout(() => { e.style.display = 'none' }, 700);
     } else {
-        e.style.transition = 'none';
+        clearTimeout(pp);
         requestAnimationFrame(() => {
-            e.style.opacity = 0;
-            e.style.transition = 'all 0.3s ease, opacity 0.7s ease';
             e.style.display = 'block';
-            requestAnimationFrame(() => { e.style.opacity = 0.5 });
+            e.style.opacity = 0.5;
         });
     }
 }
-fullx();
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const canvas = ele('gameCanvasX');
-const ctx = canvas.getContext('2d');
-let CW, CH, k, l, editx, resizeTimer, gameRunning = false, gamePaused = false, train = { x: 60 , width: 100 , height: 300 , top: true };
 
 function resiz() {
     const vh = window.innerHeight * 0.01;
@@ -402,9 +395,11 @@ function resiz() {
     CW = canvas.width;
     CH = canvas.height;
     train.height = CH * 0.17;
-    [train.x, train.width, k, l, editx] = [CW/25, train.height * trainscale, CH * 0.25, CH * 0.47, Math.max(CH,CW)/1300];
-    editz(+(gett('trEdit') ?? 2));
-    editz(+(gett('mrsEdit') ?? 6));
+    [train.x, train.width, l, editx] = [CW/25, train.height * trainscale, CH * 0.47, Math.max(CH,CW)/1300];
+    train.y = k = CH * 0.25;
+    ending = endx * editx;
+    editz(+(gett('trEdit') ?? 1));
+    editz(+(gett('mrEdit') ?? 5));
     const isPortrait = window.innerHeight > window.innerWidth;
     ele('rotateWarning').style.display = isPortrait ? 'flex' : 'none';
     if (!gameRunning || gamePaused || isPortrait) return;
@@ -428,29 +423,30 @@ function waitUntilNoRotateWarning() {
 }
 
 window.addEventListener('load', async () => {
+    fullx();
     resiz();
     await waitUntilNoRotateWarning();
     await wait(1500);
-    on(2, 'studioIntro', 'version');
+    on('studioIntro', 'version');
     await wait(2500);
     off('studioIntro');
     await wait(1500);
     ele('studioIntro').innerHTML = `<h3>EXAGGERATION Studio Presents...</h3>`;
-    on(3, 'studioIntro');
+    on('studioIntro');
     await wait(2500);
     off('studioIntro', 'version');
     await wait(1500);
-    on(4, 'menu');
-    ['bgData','trData','mrData'].forEach(x => {
-        const [y,z] = JSON.parse(gett(x));
+    on('menu');
+    ['bg','tr','mr'].forEach(x => {
+        const [y,z] = JSON.parse(gett(x + 'Data'));
         usage(y,z);
     });
-    if (bgChange) climate();
+    setFps();
 });
 
 window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => resiz() , 100);
+    resizeTimer = setTimeout(resiz, 100);
 });
 
 function fuller() {
@@ -469,60 +465,51 @@ document.addEventListener('fullscreenchange', fuller);
 
 // _______________________________________ SIDEBAR & GAME OVER BLOCK _______________________________________
 
-let q, sidez = false, warnn = true;
-const query = ['🔥 Why these obstacles... Hmm...', '🔥 Why only me ─ *****', '🔥 Damn... This monster', '🔥 What the Hell ─ *****'];
-
 function sideToggle() {
-    if (bursting || flashing || stuck || crash || sidez) return;
-    sidez = true;
+    if (!gameRunning || bursting || flashing || crash || sidez) return;
     setLife(false);
-    on(1, 'sidebar');
-    on('dark');
+    on('sidebar', 'dark');
     off('fpsx', 'envy');
-    gamePaused = true;
+    sidez = gamePaused = true;
     if (musicOn) fadeOutMusic(1);
 }
 
 function taskResume() {
-    sidez = false;
     if (isfps) on('fpsx');
     off('dark', 'sidebar');
     on('envy');
-    gamePaused = false;
+    sidez = gamePaused = false;
     if (musicOn) fadeInMusic(1);
     update();
     setLife(extralife);
 }
 
-function gOver(rg) {
+function gOver() {
     off('gameCanvasX', 'envy');
     setLife(false);
-    ele('gameReason').innerHTML = `<h2>GAME OVER : ${rg ? 'THE TRAIN DONE COLLISION' : 'MONSTER DESTROYED THE TRAIN'}</h2>`;
-    q = flor(2) + (rg ? 0 : 2);
-    ele('continueBtn').innerText = existCp() ? 'Continue' : 'Restart';
-    on(1, 'gameOver');
-    started = false;
+    ele('gameReason').innerText = 'GAME OVER : ' + ['THE TRAIN DONE COLLISION', 'MONSTER DESTROYED THE TRAIN'][reas];
+    ele('conBtn').innerText = cpKey() !== null ? 'Continue' : 'Restart';
+    on('gameOver');
+    allowed = true;started = false;
 }
 
 function gEnd() {
-    sidez = false;
     off('gameCanvasX', 'gameOver', 'sidebar');
     on('endu');
-    setTimeout(() => on(2, 'enduBtn') , 2000);
-    started = false;
+    setTimeout(() => on('enduBtn'), 2000);
+    sidez = started = false;
 }
 
 function ends() {
-    sidez = false;
-    started = false;
+    sidez = started = false;
     off('gameCanvasX', 'gameOver', 'sidebar', 'dark', 'endu', 'enduBtn');
-    setTimeout(() => on(2, 'menuxBtn') , 2000);
+    setTimeout(() => on('menuxBtn'), 2000);
 }
 
 function conCp() {
     off('gameOver');
     startGame();
-    setTimeout(() => showPopup(query[q]) , 4500);
+    setTimeout(() => showPopup(query[flor(2) + reas * 2]), 4500);
 }
 
 
@@ -531,102 +518,55 @@ function conCp() {
 
 // _______________________________________ CHECKPOINT, STATS & ACHIEVEMENTS BLOCK _______________________________________
 
-const cpKey = () => `trainGameCheckpoint_${difi}`;
-
-const existCp = () => gett(cpKey()) !== null;
+const cpKey = () => gett(`trainGameCheckpoint_${difi}`),
+warns = () => on(1, 'warn', ['default','reset'][ww]);
 
 function saveCp() {
-    const cpData = {
-        difficulty: difi,
-        rrr: run + Math.floor((reach - CW * 10)/50),
-        dd: dist + reach,
-        xp: exp,
-        org: requirement,
-        gt: gpGot,
-        pt: stat.plot + 1
-    };
+    const cpData = [run + Math.floor((reach - CW * 10)/50), dist + reach, exp, gpGot, stat.plot + 1, requirement, difi]
     localStorage.setItem(`trainGameCheckpoint_${difi}`, JSON.stringify(cpData));
 }
 
 function loadCp() {
-    [reach, cameraX, exp, run, speedX, monsterCount, kb, gpGot, border, dist, stat.plot] = [0,0,0,0,0,0,0,0,0,0,0];
-    [showAdvance, gamePaused, crash, challenge, onpro, offpro] = [false, false, false, false, false, false];
-    [monsterSpeed, requirement, mono, monsta, gameRunning, popx] = [monsterBase, 50, 1, null, true, true];
-    ski = (18000 + rand(7000)) * editx;
+    reach = cameraX = exp = run = speedX = monsterCount = kb = gpGot = border = dist = stat.plot = smokers.length = 0; gameRunning = popx = true;
+    [mono, requirement, monsterSpeed, ski, advancing, gamePaused, crash, challenge, monsta] = [1, 50, monsterBase, (18000 + rand(7000)) * editx];
     if (bgChange) climate();
-    smokeParticles.length = 0;
     genX();
     setLife(extralife);
     if (isfps) on('fpsx');
-    const sData = gett(cpKey());
-
-    if (sData) {
-        const cpp = JSON.parse(sData);
-        if (cpp.difficulty === difi) {
-            run = cpp.rrr;
-            dist = cpp.dd;
-            exp = cpp.xp;
-            requirement = cpp.org;
-            gpGot = cpp.gt || 0;
-            stat.plot = cpp.pt;
-            stat.rtx = false;
-        }
-    }
+    const sData = cpKey(), cp = JSON.parse(sData);
+    if (sData && cp.at(-1) === difi) [run, dist, exp, gpGot, stat.plot, requirement,, stat.rtx] = cp;
 }
 
-function warns(z) {
-    on('warn', z ? 'reset' : 'default');
-    warnn = z ? true : false;
-}
-
-function delCp(ddd) {
-    if (ddd) {
-        if (warnn) {
-            const hasCp = [0,1,2,3].some(n => gett(`trainGameCheckpoint_${n}`) !== null);
-            showPopup(hasCp ? '😎 Checkpoint removed succesfully...!' : '😤 No checkpoint exists...!');
-            if (hasCp) {
-                for (let i = 0; i < 4; i++) {
-                    localStorage.removeItem(`trainGameCheckpoint_${i}`);
-                }
+function delCp() {
+    if (ww) {
+        const hasCp = [0,1,2,3].some(n => gett(`trainGameCheckpoint_${n}`) !== null);
+        showPopup(hasCp ? '😎 Checkpoint removed succesfully...!' : '😤 No checkpoint exists...!');
+        if (hasCp) {
+            for (let i = 0; i < 4; i++) {
+                localStorage.removeItem(`trainGameCheckpoint_${i}`);
             }
-        } else {
-            ['bgData', 'trData', 'mrData', 'trEdit', 'mrsEdit', 'isfpsc'].forEach(id => localStorage.removeItem(id));
-            showPopup('😎 All settings default...');
-            [bgImg, trainImg, monsterImg] = [];
-            editz(2);
-            editz(6);
-            const allImgs = document.querySelectorAll('img');
-            allImgs.forEach(im => im.classList.remove('selected'));
-        } 
+        }
     } else {
-        off('warn','default','reset');
+        ['bgData', 'trData', 'mrData', 'trEdit', 'mrEdit', 'isfpsc'].forEach(id => localStorage.removeItem(id));
+        showPopup('😎 All settings default...');
+        [bgImg, trainImg, monsterImg] = [];
+        editz(1);
+        editz(5);
+        const allImgs = document.querySelectorAll('#skin img');
+        allImgs.forEach(im => im.classList.remove('selected'));
     }
-}
-
-function openStats() {
-    stats();
-    on('stats');
 }
 
 function stats() {
-    const statxx = ele('statxx');
-    const difNames = ['Easy...✌️', 'Medium...😎', 'Hard...😈', 'Extreme...☠️'];
-    const dcol = ['#4ba94f', '#8ea94b', '#a97d4b', '#a94b4b'];
+    const statxx = ele('statxx'), difNames = ['Easy...✌️','Medium...😎','Hard...😈','Extreme...☠️'], dcol = ['#4ba94f','#8ea94b','#a97d4b','#a94b4b'];
     let html = '';
     for (let i = 0; i < 4; i++) {
-        const data = gett(`trainGameCheckpoint_${i}`);
-        const cp = data ? JSON.parse(data) : null;
-        const dt = cp ? `<h5>🚂 Score : ${cp.rrr} | ${(cp.dd/(CW * 27)).toFixed(2)}km</h5>
-            <h5>🎯 Graphene : ${cp.gt}</h5>
-            <h5>⭐ XP : ${cp.xp}</h5>
-            <h5>📍 Platform : ${cp.pt}</h5>` :
-            `<h5>-</h5><h5>-</h5><h5>💾 No Checkpoint</h5><h5>-</h5>`;
-        html += `<div style="min-width:40vw;text-align:center;color:${dcol[i]}">
-            <h3>Difficulty ${difNames[i]}</h3>
-            ${dt}
-            </div>`;
+        const data = gett(`trainGameCheckpoint_${i}`), cp = data ? JSON.parse(data) : null,
+        dt = cp ? `🚂 Score : ${cp[0]} | ${(cp[1]/(CW * 27)).toFixed(2)}km<br>🎯 Graphene : ${cp[3]}<br>⭐ XP : ${cp[2]}<br>📍 Platform : ${cp[4]}` : `<br><br>💾 No Checkpoint<br><br>`;
+        html += `<div style="min-width:40vw;text-align:center;color:${dcol[i]};line-height:2;"><h3>Difficulty ${difNames[i]}</h3><h5>${dt}</h5></div>`;
     }
     statxx.innerHTML = html;
+    on('stats');
 }
 
 
@@ -635,54 +575,41 @@ function stats() {
 
 // _______________________________________ SPECIAL EFFECT BLOCK _______________________________________
 
-let advanceAF, lastE, electricSpark, [exuping, shaki, showAdvance, bursting, flashing, opacityF, lastF, mono, refX, turn] = [true,false,false,false,false,0.75,0,1,0,0];
-const boom = new Audio(`audios/explode.mp3?v=${GAME_VERSION}`);
-const smokeParticles = [];
-
 function doAdv() {
-    if (advanceAF) return;
-    const adv = ele('advance');
+    if (loopA) return;
+    const ad = ele('advance');
     let lastDD, lastOP;
 
     function ina() {
-        if (!showAdvance || !gameRunning || crash) {
-            adv.style.display = 'none';
-            advanceAF = null;
+        if (!advancing || !gameRunning || crash) {
+            ad.style.display = 'none';
+            loopA = null;
             return;
         }
-
-        const block = !gamePaused && !stuck;
-        const DD = block ? 'block' : 'none';
-
+        const DD = gamePaused ? 'none' : 'block';
         if (DD !== lastDD) {
-            adv.style.display = DD;
+            ad.style.display = DD;
             lastDD = DD;
         }
-
-        if (block) {
-            const OP = Math.floor(Date.now() / 400) % 2 === 0 ? '1' : '0';
+        if (!gamePaused) {
+            const OP = Math.floor(Date.now()/400) % 2 ? '0' : '1';
             if (OP !== lastOP) {
-                adv.style.opacity = OP;
+                ad.style.opacity = OP;
                 lastOP = OP;
             }
         }
-
-        advanceAF = requestAnimationFrame(ina);
+        loopA = requestAnimationFrame(ina);
     }
-
     ina();
 }
 
 function adv() {
-    if (showAdvance && gpGot >= requirement) {
-        monsterSpeed = monsterBase;
-        monsterCount = 0;
-        showAdvance = false;
+    if (advancing && gpGot >= requirement) {
+        [monsterSpeed, monsterCount, gpgp, advancing] = [monsterBase, 0, true];
         gpGot -= requirement;
         exp++;
         requirement += 2 + flor(2) + Math.round(difi/3);
-        gpgp = true;
-        setTimeout(() => xgrBurst(1) , 20);
+        xgrBurst(1);
         setTimeout(() => {
             ['Used ADVANCE...🔥', 'XP Boost...🔥', '─ Monster Slowed Down ─'].forEach(p => showPopup(p));
         }, 1000);
@@ -692,11 +619,8 @@ function adv() {
 }
 
 function xgrBurst(krg) {
-    const [cx, cy] = [ train.x + train.width * (krg ? 0.5 : 0.65) , (train.top ? k : l) + train.height/2 ];
-    const imge = krg ? esburstImg : hvburstImg;
-    const duration = 1200;
+    const [cx, cy] = [train.x + train.width * (krg ? 0.5 : 0.65), train.y + train.height/2], imge = krg ? esburstImg : hvburstImg, duration = 1200, waves = [{ start: 0, opacity: 1.5 }, { start: 600, opacity: 1.5 }];
     bursting = true;
-    const waves = [{ start: 0, opacity: 1.5 } ,  { start: 700, opacity: 1.5 } , { start: 1400, opacity: 1.5 }];
 
     function animate(timestamp) {
         if (!lastE) lastE = timestamp;
@@ -707,81 +631,62 @@ function xgrBurst(krg) {
 
         for (const wave of waves) {
             const age = timestamp - lastE - wave.start;
-
             if (age < 0) {
                 alive = true;
                 continue;
             }
-
             const progress = age/duration;
             wave.opacity = 1.5 - progress;
             if (wave.opacity < 0) continue;
-
             alive = true;
-            const size = CH * 1.4 * progress;
+            const s = CH * 1.4 * progress;
             ctx.globalAlpha = wave.opacity;
-            ctx.drawImage(imge, -size/2, -size/2, size, size);
+            ctx.drawImage(imge, -s/2, -s/2, s, s);
         }
 
         ctx.restore();
-
         if (alive) {
             requestAnimationFrame(animate);
         } else {
-            [bursting, lastE] = [false];
+            [bursting, lastE] = [];
         }
     }
-
-    requestAnimationFrame(animate);
+    animate();
 }
 
 function flash(f) {
     const [cww, chh, red] = [CW, CH, 0.009];
-
     function flas(timestamp) {
-        let deltaT = (timestamp - lastF)/16.7;
-        if (isNaN(deltaT) || !isFinite(deltaT)) deltaT = 1;
-        lastF = timestamp;
-
-        if (opacityF > 0) {
+        let deltaT = Math.min((timestamp - lastF)/16.7 || 1, 5);
+        lastF = timestamp || 20;
+        if (fOP > 0) {
             flashing = true;
-            ctx.fillStyle = f ? `rgba(0, 0, 0, ${opacityF})` : `rgba(255, 255, 255, ${opacityF})`;
+            ctx.fillStyle = f ? `rgba(0, 0, 0, ${fOP})` : `rgba(255, 255, 255, ${fOP})`;
             ctx.fillRect(0, 0, cww, chh);
-            opacityF -= red * deltaT;
+            fOP -= red * deltaT;
             requestAnimationFrame(flas);
         } else {
-            [flashing, opacityF, lastF] = [false, 0.75, 0];
+            [fOP, lastF, flashing] = [0.75, 0];
         }
     }
-
     flas();
 }
 
 function doExp(chh, dt) {
-    const exup = chh/110000 * dt;
-    const size = chh * mono;
-    const cx = train.x + train.width * 0.65 - size/2;
-    const cy = (train.top ? k : l) + train.height/2 - size/2;
-    ctx.drawImage(expImg, cx, cy, size, size);
+    const exup = chh/110000 * dt, s = chh * mono, [cx, cy] = [train.x + train.width * 0.65 - s/2, train.y + train.height/2 - s/2];
+    ctx.drawImage(expImg, cx, cy, s, s);
     mono += exup * (exuping ? 1 : -3.5);
 }
 
-function shaker(dt) {
-    cameraX = refX + Math.sin(turn) * 7 * editx;
-    turn += 0.3926 * dt;
-}
-
 function shake() {
-    refX = cameraX;
-    turn = 0;
-    shaki = true;
+    turn = 0;shaki = true;
     setTimeout(() => { shaki = false } , 1000);
 }
 
 function genSmoke(xgr, e) {
-    smokeParticles.push({
+    smokers.push({
         x: xgr + train.width/2,
-        y: train.top ? k : l,
+        y: train.y,
         scale: (0.5 + rand(0.5)) * e,
         opacity: 1,
         speedX: (rand() - 0.5) * e,
@@ -793,55 +698,48 @@ function genSmoke(xgr, e) {
 }
 
 function doSmoke(xgr, dt) {
-    for (let i = smokeParticles.length - 1; i >= 0; i--) {
-        const p = smokeParticles[i];
+    for (let i = smokers.length - 1; i >= 0; i--) {
+        const p = smokers[i], s = 64 * p.scale;
         p.opacity -= dt/100;
-        const size = 64 * p.scale;
-        if (p.x - xgr < -size) {
-            smokeParticles.splice(i, 1);
+        if (p.x - xgr < -s || p.opacity <= 0) {
+            smokers.splice(i, 1);
             continue;
         }
 
-        if (p.opacity <= 0) {
-            smokeParticles.splice(i, 1);
-        } else {
-            p.x += p.speedX * dt;
-            p.y += p.speedY * dt;
-            p.scale += p.grow * dt;
-            p.rotation += p.spin * dt;
-            ctx.save();
-            ctx.globalAlpha = p.opacity;
-            ctx.translate(p.x - xgr, p.y);
-            ctx.rotate(p.rotation);
-            ctx.drawImage(smokeImg, -size/2, -size/2, size, size);
-            ctx.restore();
-            ctx.globalAlpha = 1;
-        }
+        p.x += p.speedX * dt;
+        p.y += p.speedY * dt;
+        p.scale += p.grow * dt;
+        p.rotation += p.spin * dt;
+        ctx.save();
+        ctx.globalAlpha = p.opacity;
+        ctx.translate(p.x - xgr, p.y);
+        ctx.rotate(p.rotation);
+        ctx.drawImage(smokeImg, -s/2, -s/2, s, s);
+        ctx.restore();
     }
 }
 
 function genSpark(e) {
-    electricSpark = {
-        x: train.x + train.width / 2,
-        y: train.top ? k : l,
+    eSpark = {
+        x: train.x + train.width/2,
+        y: train.y,
         scale: (0.5 + rand(0.5)) * e,
         rotate: rand() - 0.5,
-        timi: 3
+        timi: 2 + flor(2)
     };
 }
 
 function doSparks() {
-    if (!electricSpark) return;
-    const s = electricSpark;
+    if (!eSpark) return;
+    const s = eSpark, size = 250 * s.scale;
     ctx.save();
     ctx.globalAlpha = 0.5;
     ctx.translate(s.x, s.y);
     ctx.rotate(s.rotate);
-    const size = 250 * s.scale;
     ctx.drawImage(sparkImg, -size, -size, size, size);
     ctx.restore();
     s.timi--;
-    if (s.timi <= 0) electricSpark = null;
+    if (s.timi <= 0) eSpark = null;
 }
 
 
@@ -850,52 +748,44 @@ function doSparks() {
 
 // _______________________________________ FEATURES BLOCK _______________________________________
 
-let lifeX, lifeY, [extralife, frames, lastfpx] = [false,0,0], isfps = gett('isfpsc') === null ? true : gett('isfpsc') === 'true';
-const setLife = active => active ? on('extraLife') : off('extraLife');
+const setLife = a => a ? on('lifey') : off('lifey');
 
-function doFPS(dt) {
+function doFPS(t) {
     frames++;
-    const pass = dt - lastfpx;
+    const pass = t - lastfpx;
     if (pass >= 200) {
-        const fps = Math.round((frames * 1000)/pass);
+        ele('fpsx').innerText = `FPS : ${Math.round((frames * 1000)/pass)}`;
         frames = 0;
-        lastfpx = dt;
-        ele('fpsx').innerText = `FPS : ${fps}`;
+        lastfpx = t;
     }
 }
 
 function setFps() {
-    const slider = ele('fpsSlider');
-    slider.value = isfps ? 1 : 0;
-    slider.style.setProperty('--slider-color', isfps ? '#007f04' : '#990b0b');
-}
-setFps();
-
-function toggleFPS(value) {
-    isfps = value;
-    localStorage.setItem('isfpsc', isfps);
-    setFps();
+    const s = ele('fpsSlider');
+    s.value = isfps;
+    s.style.background = ['#990b0b','#007f04'][isfps];
 }
 
 ele('fpsSlider').addEventListener('input', function () {
-    toggleFPS(this.value === '1');
+    isfps = +this.value;
+    localStorage.setItem('isfpsc', isfps);
+    setFps();
 });
 
 function showPopup(msg) {
-    const container = document.getElementById('popupContainer') || (() => {
+    const container = ele('popupContainer') || (() => {
         const d = document.createElement('div');
         d.id = 'popupContainer';
         d.style.position = 'fixed';
         d.style.top = '10vh';
         d.style.left = '50%';
         d.style.transform = 'translateX(-50%)';
-        d.style.zIndex = '9999999';
+        d.style.zIndex = '999';
         d.style.pointerEvents = 'none';
         document.body.appendChild(d);
         return d;
-    })();
-
-    const pp = document.createElement('div');
+    })(),
+    pp = document.createElement('div');
     pp.className = 'Popup';
     pp.innerText = msg;
     pp.style.opacity = '0';
@@ -909,18 +799,10 @@ function showPopup(msg) {
     });
 }
 
-function lifer() {
-    [monsta, extralife, crash, stuck, exuping, mono] = [null, false, false, false, true, 1];
-    setLife(extralife);
-    on('envy');
-    flash();
-    setTimeout(() => showPopup('🔥 — Resurrection — 🔥') , 800);
-}
-
-function doLife(xgr, cww, end, chh) {
-    const lifeYY = lifeY * chh;
-    const sizi = chh * 0.15;
-    if (xgr < cww * 7) ctx.drawImage(lifeImg, lifeX - xgr, lifeYY, sizi, sizi);
+function doLife(xgr, cww, chh) {
+    if (xgr > cww * 7) return;
+    const [Y, s] = [lifeY * chh, chh * 0.15];
+    ctx.drawImage(lifeImg, lifeX - xgr, Y, s, s);
 }
 
 
@@ -928,9 +810,6 @@ function doLife(xgr, cww, end, chh) {
 
 
 // _______________________________________ SCORE-PROGRESS & GENERATOR BLOCK _______________________________________
-
-let [gpgp, run, exp, trackk, spdx, dist, generate, lastCleanup, lastOb] = [true,0,0,0,0,0,0,0,0];
-const [runup, spdd, distt] = [ele('runnerScore') , ele('trainSpeed') , ele('trainDistance')];
 
 function progression(xgr, end, t, dt) {
     const smoothing = 1 - Math.exp(-0.1 * dt);
@@ -940,30 +819,26 @@ function progression(xgr, end, t, dt) {
 
     if (!challenge) return;
     runup.innerText = `Score : ${run + Math.round(xgr/50)} || XP : ${exp}`;
-
     if (gpgp) {
-        ele('progressBar').style.width = `${(gpGot/requirement) * 100}%`;
-        ele('score').textContent = `Graphene : ${gpGot}/${requirement}`;
+        ele('gpBar').style.width = `${(gpGot/requirement) * 100}%`;
+        ele('gpScore').textContent = `Graphene : ${gpGot}/${requirement}`;
         gpgp = false;
     }
-
     if (t - trackk > 300) {
-        const trackWidth = ele('trackingContainer').clientWidth;
-        const percent = Math.min(1, Math.max(0, xgr/end));
+        const trackWidth = ele('trackingContainer').clientWidth, percent = Math.min(1, Math.max(0, xgr/end));
         ele('tracking').style.left = `${percent * trackWidth}px`;
         trackk = t;
     }
 }
 
 function collects() {
-    if (!gameRunning || gamePaused || stuck) return;
-    let collected = false;
+    if (!gameRunning || gamePaused || crash) return;
+    let collected;
 
     for (const gp of gpBlocks) {
         const gpx = gp.x - cameraX;
-
         if (!gp.got && gpx >= (-gp.size * CH) && gpx <= CW) {
-            [gp.got, gp.animating, collected, gpgp] = [true, true, true, true];
+            gp.got = gp.animating = collected = gpgp = true;
             gp.alpha = 1;
             gp.dy = 0;
             gpGot++;
@@ -973,33 +848,25 @@ function collects() {
     if (!extralife) {
         const lx = lifeX - cameraX;
         if (lx >= 0 && lx <= CW && lifeY >= 0 && lifeY <= CH) {
-            extralife = true;
+            extralife = collected = true;
             setLife(extralife);
-            collected = true;
         }
     }
 
-    if (collected) {
-        treat.currentTime = 0;
-        treat.play();
-    }
+    if (collected) audiox(1);
 }
 
 function genX() {
-    ending = endx * editx;
-    stat.x = ending;
-
-    const [start, end] = [ CW * 6 , ending - CW * 5 ];
+    ending = endx * editx; stat.x = ending;
+    const [start, end] = [CW * 6 , ending - CW * 5];
     crystals = [];obstacles = [];gpBlocks = [];signData = [];
-    [lifeX, lifeY] = [ CW + flor(CW * 3.5) , 0.42 + rand(0.18) ];
-    
-    for (let i = 0; i < CW * 3.7; i += CH/3 + flor(CH/2)) {
-        signData.push({ x: CW * 1.3 + i , skin: flor(3) });
-    }
+    [lifeX, lifeY] = [CW + flor(CW * 3.5) , 0.42 + rand(0.18)];
 
-    for (let i = 0; i < CW * 4; i += CH/3 + flor(CH/2)) {
-        signData.push({ x: ending - CW * 4.2 + i , skin: flor(3) });
-    }
+    [[CW * 1.3, CW * 3.7], [ending - CW * 4.2, CW * 4]].forEach(z => {
+        for (let i = 0; i < z[1]; i += CH/3 + flor(CH/2)) {
+            signData.push({ x: z[0] + i , skin: flor(3) });
+        }
+    })
 
     for (let i = 0; i < start/10; i++) {
         crystals.push({
@@ -1010,17 +877,15 @@ function genX() {
         });
     }
 
-    [generate, lastOb, lastCleanup] = [start, start, cameraX];
+    generate = lastOb = start; lastCleanup = cameraX;
     generateChunk(start);
-    generate = Math.min(start + CW * 8, end);
+    generate = Math.min(start + CW * 6, end);
 }
 
 function generateChunk(chunkStart) {
-    const [d_ob, ups] = [ train.width + CW/8 , CW * (0.45 - difi/10) ];
-    const chunkEnd = Math.min(chunkStart + CW * 8, ending - CW * 5);
+    const [d_ob, ups] = [train.width + CW/8 , CW * (0.45 - difi/10)], chunkEnd = Math.min(chunkStart + CW * 6, ending - CW * 5);
     if (chunkStart >= chunkEnd) return;
-    const qq = (chunkEnd + CW * 5.5 < ending) ? 0 : CW * 7;
-    const crystalCount = Math.floor((chunkEnd + qq - chunkStart)/10);
+    const qq = (chunkEnd + CW * 5.5 < ending) ? 0 : CW * 7, crystalCount = Math.floor((chunkEnd + qq - chunkStart)/10);
 
     for (let i = 0; i < crystalCount; i++) {
         crystals.push({
@@ -1044,9 +909,7 @@ function generateChunk(chunkStart) {
     }
 
     for (let i = lastOb; i < chunkEnd; i += d_ob + flor(CW/5)) {
-        const robs = obi[flor(obi.length)];
-        const oh = 0.12 + rand(0.05);
-        const scaler = robs.naturalWidth/robs.naturalHeight;
+        const robs = obi[flor(obi.length)], oh = 0.12 + rand(0.05), scaler = robs.naturalWidth/robs.naturalHeight;
         lastOb = i;
         obstacles.push({
             x: i,
@@ -1060,11 +923,10 @@ function generateChunk(chunkStart) {
 }
 
 function worldStream(xgr, cww, end) {
-    if (xgr + cww * 6 > generate) {
+    if (xgr + cww * 4.5 > generate) {
         generateChunk(generate);
-        generate = Math.min(generate + cww * 8, end - cww * 5);
+        generate = Math.min(generate + cww * 6, end - cww * 5);
     }
-
     if (xgr - lastCleanup >= cww * 3) {
         crystals = crystals.filter(c => c.x > lastCleanup);
         obstacles = obstacles.filter(o => o.x > lastCleanup);
@@ -1080,54 +942,36 @@ function worldStream(xgr, cww, end) {
 
 // _______________________________________ BACKGROUND HANDLING BLOCK _______________________________________
 
-let ski, ending, endx = 60000 + flor(15000), signData = [];
-const stat = { x: ending , rtx: false , plot: 0 };
-
 function climate() {
     if (!bgChange) return;
-    const available = backx.filter(bg => bg !== bgImg);
-    if (available.length === 0) return;
-    bgImg = available[flor(available.length)];
+    const ava = backx.filter(bg => bg !== bgImg), a = ava.length;
+    if (a === 0) return;
+    bgImg = ava[flor(a)];
     setTimeout(() => flash(3), 10);
 }
 
-function changer(xgr) {
-    if (xgr < ski) return;
+function doBg(xgr, cww, chh) {
+    const bgw = bgImg.width * (chh/bgImg.height), init = -xgr/4 % bgw;
+    for (let x = init; x < cww; x += bgw) ctx.drawImage(bgImg, x, 0, bgw, chh);
+    if (!bgChange || xgr < ski) return;
     climate();
     ski += (18000 + rand(7000)) * editx;
 }
 
-function doBg(xgr, cww, chh) {
-    const bgw = bgImg.width * (chh/bgImg.height);
-    const init = -xgr/4 % bgw;
-    for (let x = init; x < cww; x += bgw) ctx.drawImage(bgImg, x, 0, bgw, chh);
+function doStat(xgr, cww, chh, w) {
+    const [statY, statE, statR] = [chh * 0.35, chh * 0.3, chh * 0.7], x = [-5, stat.x][w] - xgr, cond = [x > -cww * 1.15, x < cww * 1.15][w];
+    if (!cond) return;
+    ctx.drawImage(statUp, x, 0, cww * 1.1, statY);
+    ctx.drawImage(statDown, x, statR, cww * 1.1, statE);
 }
 
-function doStat(xgr, cww, chh) {
-    const [x, statX, statY, statE, statR] = [-xgr -5, stat.x - xgr, chh * 0.35, chh * 0.3, chh * 0.7];
-
-    if (x > -cww * 1.15) {
-        ctx.drawImage(statUp, x, 0, cww * 1.1, statY);
-        ctx.drawImage(statDown, x, statR, cww * 1.1, statE);
-    }
-
-    if (statX < cww * 1.15) {
-        ctx.drawImage(statUp, statX, 0, cww * 1.1, statY);
-        ctx.drawImage(statDown, statX, statR, cww * 1.1, statE);
-    }
-}
-
-function doPlot(x, chh, p = 0) {
-    const [boardW, boardH, boardY] = [chh/10, chh * 0.41, chh * 0.32];
-    const [cx, cy] = [x + boardW/2, boardY + boardH/2];
-
+function doPlot(x, chh, p) {
+    const [boardW, boardH, boardY] = [chh/10, chh * 0.41, chh * 0.32], [cx, cy] = [x + boardW/2, boardY + boardH/2];
     ctx.fillStyle = '#111';
     ctx.fillRect(x, boardY, boardW, boardH);
-
     ctx.strokeStyle = '#ccc';
     ctx.lineWidth = 4 * editx;
     ctx.strokeRect(x, boardY, boardW, boardH);
-
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(Math.PI/2);
@@ -1140,16 +984,12 @@ function doPlot(x, chh, p = 0) {
 }
 
 function doArea(xgr, cww, end, chh) {
-    const [gSize, trackU, trackD, baseY, shadowH] = [chh * 0.35, chh/20, chh/12.5, chh * 0.7, chh * 0.075];
+    const [gSize, trackU, trackD, baseY, shadowH, rpg, barGap, adjust, rGap] = [chh * 0.35, chh/20, chh/12.5, chh * 0.7, chh * 0.075, 10 * editx, 30 * editx, chh/100, cww/2],
+    firstBar = Math.max(0, Math.floor((xgr - cww/32)/barGap) * barGap), lastBar = Math.min(end, xgr + cww * 1.04), firstR = Math.max(0, Math.floor((xgr - cww/20)/rGap) * rGap), lastR = Math.min(end, xgr + cww * 1.05);
 
-    ctx.fillStyle = '#000000';
+    ctx.fillStyle = '#000';
     ctx.fillRect(0, gSize, cww, gSize);
-
-    ctx.fillStyle = '#818A8B';
-    const [rpg, barGap, adjust, rGap] = [10 * editx, 30 * editx, chh/100, cww/2];
-    const firstBar = Math.max(0, Math.floor((xgr - cww/32)/barGap) * barGap);
-    const lastBar = Math.min(end, xgr + cww * 1.04);
-
+    ctx.fillStyle = '#777';
     for (let i = firstBar; i <= lastBar; i += barGap) {
         const barX = i - xgr;
         ctx.fillRect(barX, gSize + trackU - adjust, rpg, trackU);
@@ -1157,9 +997,6 @@ function doArea(xgr, cww, end, chh) {
     }
 
     ctx.fillStyle = '#000';
-    const firstR = Math.max(0, Math.floor((xgr - cww/20)/rGap) * rGap);
-    const lastR = Math.min(end, xgr + cww * 1.05);
-
     for (let i = firstR; i <= lastR; i += rGap) {
         const rX = i - xgr;
         for (let t = 0; t <= 3; t++) {
@@ -1167,33 +1004,25 @@ function doArea(xgr, cww, end, chh) {
         }
     }
 
-    ctx.strokeStyle = '#42220b';
+    ctx.strokeStyle = '#341804';
     ctx.lineWidth = rpg/2;
     ctx.beginPath();
-
-    const x = [ gSize + trackU , gSize + trackD , gSize + gSize - trackD , gSize + gSize - trackU ];
-    for (let y of x) {
+    [gSize + trackU, gSize + trackD, gSize + gSize - trackD, gSize + gSize - trackU].forEach(y => {
         ctx.moveTo(0, y);
         ctx.lineTo(cww, y);
-    }
+    })
     ctx.stroke();
 }
 
 function doBoardz(x, chh, ww) {
-    const boardW = chh * (ww ? 0.6 : 0.4);
-    const [boardH, boardY, pilW, pilH, pilY] = [chh/10, chh/5, chh/40, chh/20, chh * 0.3];
-    const label = ww ? 'Challenge Begins  >>>' : 'Safe Area  >>>';
-
+    const [boardW, boardH, boardY, pilW, pilH, pilY] = [chh * [0.4,0.6][ww], chh/10, chh/5, chh/40, chh/20, chh * 0.3], label = ['Safe Area  >>>','Challenge Begins  >>>'][ww];
     ctx.fillStyle = '#201000';
     ctx.fillRect(x - pilW/2, pilY, pilW, pilH);
-
-    ctx.fillStyle = '#111';
+    ctx.fillStyle = '#222';
     ctx.fillRect(x - boardW/2, boardY, boardW, boardH);
-
     ctx.strokeStyle = '#ccc';
     ctx.lineWidth = 4 * editx;
     ctx.strokeRect(x - boardW/2, boardY, boardW, boardH);
-
     ctx.save();
     ctx.translate(x, boardY + boardH/2);
     ctx.fillStyle = '#ffcc00';
@@ -1205,9 +1034,7 @@ function doBoardz(x, chh, ww) {
 }
 
 function doSign(xgr, cww, chh) {
-    const signY = chh/5;
-    const size = chh * 0.15;
-
+    const [signY, size] = [chh/5, chh * 0.15];
     for (const s of signData) {
         const signX = s.x - xgr;
         if (signX > cww * 1.05) break;
@@ -1224,57 +1051,41 @@ function doSign(xgr, cww, chh) {
 
 // _______________________________________ GAME OBJECTS BLOCK _______________________________________
 
-let monsta, crystals = [], obstacles = [], gpBlocks = [], [swich, crash, startY, targetY, xx, monsterCount, monsterSpeed, mx, fx, gpGot, requirement] = [false,false,0,0,0,0,0,0,0,0,50];
-const cryCol = ['#00f0ff', '#ff00f0', '#00ff88', '#ffee00', '#ff6600', '#df0000', '#5800df'];
-const monsterRoar = new Audio(`audios/roarx.mp3?v=${GAME_VERSION}`);
-
-function doTrt(timez, dt) {
+function doTrt(t, dt) {
     if (crash) return;
-    const e = editx;
-    xx += 0.3 * dt;
-    const baseX = train.x + Math.sin(xx) * 3 * e;
-    let baseY;
-
+    const e = editx, baseX = train.x + Math.sin(t/50) * 3 * e;
+    let baseY = train.y;
     if (swich) {
-        const t = Math.min(timez/200, 1);
-        baseY = startY + (targetY - startY) * t;
-
-        if (t >= 1) {
+        shiftime += dt * 16.7;
+        const tx = Math.min(shiftime/200, 1);
+        baseY = startY + (train.y - startY) * tx;
+        if (tx >= 1) {
             swich = false;
-            traintime = 0;
+            shiftime = 0;
         }
-
         ctx.fillStyle = '#5dade2';
         const [barX, barS, barH] = [baseX - train.width/20, 12 * e, 100 * e];
-
         for (let i = 0; i < train.width * 1.1; i += barS) {
             ctx.fillRect(barX + i, baseY, 4 * e, barH);
         }
-    } else {
-        baseY = train.top ? k : l;
     }
-
     ctx.drawImage(trainImg, baseX, baseY, train.width, train.height);
 }
 
 function swicher() {
-    if (swich || stuck || gamePaused || !gameRunning) return;
+    if (swich || crash || gamePaused || !gameRunning) return;
     swich = true;
-    startY = train.top ? k : l;
-    targetY = train.top ? l : k;
+    [startY, train.y] = train.top ? [k,l] : [l,k];
     train.top = !train.top;
-    sound.currentTime = '0';
-    sound.play();
+    audiox(0);
 }
 
 function doItems(xgr, cww, chh, dt) {
-    const pi = Math.PI * 2;
-
     for (const dot of crystals) {
         const dx = dot.x - xgr;
         if (dx >= -cww/20 && dx <= cww * 1.05) {
             ctx.beginPath();
-            ctx.arc(dx, dot.y * chh, dot.radius, 0, pi);
+            ctx.arc(dx, dot.y * chh, dot.radius, 0, Math.PI * 2);
             ctx.fillStyle = dot.color;
             ctx.fill();
         }
@@ -1283,19 +1094,14 @@ function doItems(xgr, cww, chh, dt) {
     for (const ob of obstacles) {
         const obx = ob.x - xgr;
         if (obx > cww * 1.05) break;
-        const [obh, obw] = [ob.height * chh, ob.width * chh];
-        const oby = chh * (ob.t ? 0.4 : 0.62) - obh/2;
-        if (obx > -obw) {
-            ctx.drawImage(ob.img, obx, oby, obw, obh);
-        }
+        const [obh, obw] = [ob.height * chh, ob.width * chh], oby = chh * (ob.t ? 0.4 : 0.62) - obh/2;
+        if (obx > -obw) ctx.drawImage(ob.img, obx, oby, obw, obh);
     }
 
     for (const gp of gpBlocks) {
         const gx = gp.x - xgr;
         if (gx > cww * 1.05) break;
-        const gy = gp.y * chh;
-        const gs = gp.size * chh;
-
+        const gy = gp.y * chh, gs = gp.size * chh;
         if (gp.got && gp.animating) {
             gp.alpha -= 0.03 * dt;
             gp.dy -= editx * dt;
@@ -1303,47 +1109,34 @@ function doItems(xgr, cww, chh, dt) {
                 gp.alpha = 0;
                 gp.animating = false;
             }
-
-            ctx.save();
             ctx.globalAlpha = gp.alpha;
             ctx.drawImage(gpImg, gx, gy + gp.dy, gs, gs);
-            ctx.restore();
+            ctx.globalAlpha = 1;
         }
-
-        if (!gp.got && gx > -gs) {
-            ctx.drawImage(gpImg, gx, gy, gs, gs);
-        }
+        if (!gp.got && gx > -gs) ctx.drawImage(gpImg, gx, gy, gs, gs);
     }
 }
 
 function spawnMonster() {
     if (monsta) return;
     monsterSpeed = monsterBase + monsterCount;
-
     if (monsterSpeed >= monsterMax) {
-        showAdvance = true;
+        advancing = true;
         doAdv();
         monsterSpeed = monsterMax;
     }
-
     monsterCount += monsterUp;
     const mons = rand() < 0.5;
     monsta = { x: cameraX + CW + 100 , y: mons ? k : l , speed: monsterSpeed , mt: mons };
-    monsterRoar.play();
+    audiox(3);
 }
 
-function doMrs(xgr, dt) {
+function doMrs(xgr, t, dt) {
     if (!monsta) return;
-    mx += dt/8;
-    fx += dt/20 + rand(dt/10);
-    const e = editx;
-    const ffx = Math.sin(mx) * 2 * e;
-    const breath = crash ? Math.sin(mx) * e : 0;
-    const size = train.height;
-    const monsterX = monsta.x - xgr;
+    monsta.x -= monsta.speed * dt;
+    const e = editx, [ffx, size, monsterX] = [Math.sin(t/150) * 2 * e, train.height, monsta.x - xgr], breath = crash ? ffx/2 : 0;
     ctx.save();
-    ctx.globalAlpha = 0.6 + Math.sin(fx)/5;
-
+    ctx.globalAlpha = 0.6 + Math.sin(t/400 + rand(dt/10))/5;
     if (crash) {
         ctx.translate(monsterX + ffx, monsta.y - size/2);
         ctx.drawImage(flameImg, 0, 0, size, size * 1.2);
@@ -1352,140 +1145,88 @@ function doMrs(xgr, dt) {
         ctx.rotate(Math.PI/2);
         ctx.drawImage(flameImg, 0, 0, size, size * 1.5);
     }
-
     ctx.restore();
     ctx.drawImage(monsterImg, monsterX + breath, monsta.y - breath * 5, size - breath * 2, size + breath * 5);
 }
 
-
-
-
-
-// _______________________________________ COLLISION BLOCK _______________________________________
-
-function crashOb(xgr) {
+function crashup(xgr) {
     if (crash) return;
+    async function collidez (r, i) {
+        crash = true;
+        const prevo = challenge, m = rand() < 0.5;
+        challenge = false;
+        off('envy');
+        audiox(2);
+        monsta = { x: xgr + CW * 0.9, y: m ? k : l, speed: 0, mt: m };
+        shake();
+        setTimeout(xgrBurst,10);
+        if (!extralife) {
+            if (musicOn) fadeOutMusic(1);
+            gamePaused = true;
+            gameRunning = false;
+            off('fpsx');
+            reas = r;
+            reUpdate();
+            await wait(3200);
+            allowed = false;
+        } else {
+            if (i >= 0) obstacles.splice(i, 1);
+            smokers.length = 0;
+            showPopup('🔥 — EXTRA LIFE — 🔥');
+            await wait(1500);
+            exuping = false;
+            await wait(1500);
+            [exuping, mono, monsta, extralife, crash] = [true, 1];
+            setLife(extralife);
+            on('envy');
+            flash();
+            challenge = prevo;
+            await wait(800);
+            showPopup('🔥 — Resurrection — 🔥');
+        }
+    }
+
+    if (monsta) {
+        const mrSX = monsta.x - xgr;
+        if (train.x < mrSX + train.height && train.x + train.width > mrSX && train.top === monsta.mt) {
+            collidez(1);
+            return;
+        } else if (monsta.x < -100 || monsta.x < xgr - 500) monsta = null;
+    }
 
     for (let i = 0; i < obstacles.length; i++) {
-        const ob = obstacles[i];
-        const obSX = ob.x - xgr;
+        const ob = obstacles[i], obSX = ob.x - xgr;
         if (obSX > CW) break;
-        const collided = train.x < (obSX + ob.width * CH) && train.x + train.width > obSX && train.top === ob.t;
-
-        if (collided) {
-            crash = true;
-            const prevo = challenge;
-            challenge = false;
-            off('envy');
-
-            const mons = rand() < 0.5;
-            monsta = { x: xgr + CW * 0.9 , y: mons ? k : l , speed: 0 , mt: mons };
-            shake();
-            setTimeout(() => xgrBurst() , 20);
-
-            if (!extralife) {
-                if (musicOn) fadeOutMusic(1);
-                gamePaused = true;
-                gameRunning = false;
-                off('fpsx');
-                reas = 1;
-                reUpdate();
-                setTimeout(() => { allowed = false } , 3200);
-
-            } else {
-                stuck = true;
-                obstacles.splice(i, 1);
-                smokeParticles.length = 0;
-                showPopup('🔥 — EXTRA LIFE — 🔥');
-
-                setTimeout(() => {
-                    exuping = false;
-                    setTimeout(() => {
-                        lifer();
-                        challenge = prevo;
-                    }, 1500);
-                }, 1500);
-            }
-
-            boom.play();
+        if (train.x < (obSX + ob.width * CH) && train.x + train.width > obSX && train.top === ob.t) {
+            collidez(0, i);
             break;
         }
     }
 }
 
-function crashMrs(xgr, dt) {
-    if (!monsta || crash) return;
-
-    monsta.x -= monsta.speed * dt;
-    const mrSX = monsta.x - xgr;
-    const collided = train.x < mrSX + train.height && train.x + train.width > mrSX && train.top === monsta.mt;
-
-    if (collided) {
-        crash = true;
-        const prevo = challenge;
-        challenge = false;
-        off('envy');
-
-        monsta.x = xgr + CW * 0.9;
-        monsta.speed = 0;
-        shake();
-        setTimeout(() => xgrBurst() , 20);
-
-        if (!extralife) {
-            if (musicOn) fadeOutMusic(1);
-            gamePaused = true;
-            gameRunning = false;
-            reas = null;
-            reUpdate();
-            off('fpsx');
-            setTimeout(() => { allowed = false } , 3200);
-
-        } else {
-            stuck = true;
-            smokeParticles.length = 0;
-            showPopup('🔥 — EXTRA LIFE — 🔥');
-
-            setTimeout(() => {
-                exuping = false;
-                setTimeout(() => {
-                    lifer();
-                    challenge = prevo;
-                }, 1500);
-            }, 1500);
-        }
-
-        boom.play();
-
-    } else if (monsta.x < -100 || monsta.x < xgr - 500) monsta = null;
-}
-
-function crashStat(xgr) {
+async function crashStat(xgr) {
     if (stat.rtx || xgr < stat.x - train.width/2) return;
     stat.rtx = true;
     showPopup('😤 Saving the Checkpoint...! 🚉');
     saveCp();
     const Acc = acc;
     acc = 0;
-
     const slowDownTrain = () => {
+        speedX -= Acc;
         if (speedX <= 0) {
             speedX = 0;
             return;
         }
-        speedX -= Acc
-        if (speedX < 0) speedX = 0;
         requestAnimationFrame(slowDownTrain);
     };
-
-    requestAnimationFrame(slowDownTrain);
-
-    setTimeout(() => {
-        endx = 60000 + flor(15000);
-        loadCp();
-        acc = Acc;
-        flash();
-        setTimeout(() => showPopup('😎 Checkpoint Saved...! 🚉') , 1000);
-    }, 2000);
+    slowDownTrain();
+    await wait(2000);
+    endx = 60000 + flor(15000);
+    loadCp();
+    acc = Acc;
+    flash();
+    await wait(1000);
+    showPopup('😎 Checkpoint Saved...! 🚉');
 }
 
 
@@ -1494,37 +1235,32 @@ function crashStat(xgr) {
 
 // _______________________________________ SPEED + EVENT HANDLING BLOCK _______________________________________
 
-let lasting, [cameraX, speedX, remind, reach, border, lasttime, kb, lastly, traintime, spawner, timer] = [0,0,0,0,0,0,0,0,0,20,400];
-let [righto, lefto, pressT, stuck, challenge, onpro, offpro, popx, braver, braverr] = [false,false,false,false,false,false,false,true,true,true];
-
 function handleSpeed(xgr, dt) {
-    if (stuck) {
-        speedX = 0;
+    if (crash) {
+        if (shaki) {
+            speedX = Math.sin(turn) * 6 * editx;
+            turn += 0.3926 * dt;
+        } else {
+            speedX = 0;
+        }
         return;
     }
-
     const [a, f, max] = [acc * dt, fri * dt, trainMax * dt];
-
     if (righto) {
         remind = 0;
         speedX = Math.min(speedX + a, max);
         if (xgr > reach) reach = xgr;
-
     } else if (lefto) {
         remind = 0;
-
         if (xgr > 0) speedX = Math.max(speedX - a, -max);
-
         if (xgr <= reach - 1000 || xgr <= border) {
             if (speedX !== 0) speedX = 0;
-
             if (braver) {
                 braver = false;
-                showPopup(rand() > 0.5 ? '🔥 Brave People... Never Turn Back!' : "🔥 What's the fear to move Back...");
-                setTimeout(() => { braver = true } , 3500);
+                showPopup(['🔥 Brave People... Never Turn Back!',"🔥 What's the fear to move Back..."][flor(2)]);
+                setTimeout(() => { braver = true } , 4000);
             }
         }
-
     } else {
         remind++;
         if (xgr <= 0) {
@@ -1535,62 +1271,42 @@ function handleSpeed(xgr, dt) {
             speedX = Math.min(0, speedX + f);
         }
     }
-
     if (braverr && remind >= 2000/dt) {
         braverr = false;
-        showPopup(rand() > 0.5 ? "🔥 It's time to move ahead..." : "🔥 Let's move on Buddy...");
+        showPopup(["🔥 It's time to move ahead...","🔥 Let's move on Buddy..."][flor(2)]);
         setTimeout(() => { braverr = true } , 5000);
     }
 }
 
 function distanceHandler(end, cww) {
-    const d1 = cww * 5.5;
-    const d2 = end - cww * 4.5;
-
-    if (!challenge && reach < d2) {
-        if (reach > d1) {
-            challenge = true;
-            border = reach;
-        }
-    } else {
-        if (reach > d2) {
-            challenge = false;
-            border = reach;
-        }
-    }
-
+    const d1 = cww * 5.5, d2 = end - cww * 4.5;
     if (reach > d1/2 && popx) {
         showPopup('🔥 — Mortal Metal Torgue — 🔥');
         popx = false;
-    }
-
-    if (!onpro && reach > d1) {
+    } else if (!challenge && reach < d2 && reach > d1) {
+        challenge = true;
+        border = reach;
         on('progi');
-        onpro = true;
-    }
-
-    if (!offpro && reach > d2) {
+    } else if (challenge && reach > d2) {
+        challenge = false;
+        border = reach;
         off('progi');
-        offpro = true;
     }
 }
 
 function hyper(timez, xgr) {
     const [dt, dtt, e] = [timez - lasttime, timez - lastly, editx];
-
-    if (dt > timer && !stuck) {
+    if (dt > timer && !crash) {
         const pyro = Math.min(24, Math.abs(speedX)/e);
-        timer = (pyro < 4) ? 500 + rand(300) : 100 + (24 - pyro) * 20 + rand(20);
+        timer = pyro < 4 ? 500 + rand(300) : 100 + (24 - pyro) * 20 + rand(20);
         diesel ? genSmoke(xgr, e) : genSpark(e);
         lasttime = timez;
     }
-
     if (dtt > 400) {
         for (let i = 0; i < crystals.length; i++) {
             crystals[i].radius = (2 + flor(5)) * e;
         }
         lastly = timez;
-
         if (challenge && !crash) {
             kb++;
             if (kb > spawner) {
@@ -1608,88 +1324,65 @@ function hyper(timez, xgr) {
 
 // _______________________________________ FINAL BLOCK + GAME LOOPS _______________________________________
 
-let uploop, doloop, reas, [relasting, allowed, started] = [0,true,false];
-
 function update(timestamp) {
     if (gamePaused || !gameRunning) return;
-
-    let deltaT = (timestamp - lasting)/16.7;
-    if (isNaN(deltaT) || !isFinite(deltaT)) deltaT = 1;
-    if (swich) traintime += deltaT * 16.7;
-    lasting = timestamp;
+    let deltaT = Math.min((timestamp - tsmp)/16.7 || 1, 5);
+    tsmp = timestamp || 20;
     cameraX += speedX;
-    if (shaki) shaker(deltaT);
     const [cww, chh, end, camx] = [CW, CH, ending, cameraX];
     ctx.clearRect(0, 0, cww, chh);
-
-    if (bgChange) changer(reach);
-    hyper(timestamp, camx);
+    hyper(tsmp, camx);
     handleSpeed(camx, deltaT);
     worldStream(cameraX, cww, end);
-
     doBg(camx, cww, chh);
     doArea(camx, cww, end + cww * 1.7, chh);
     doItems(camx, cww, chh, deltaT);
-    if (camx < cww * 1.2 || camx > end - cww * 1.1) doStat(camx, cww, chh);
-    if (!extralife) doLife(camx, cww, end, chh);
+    if (camx < cww * 1.2) doStat(camx, cww, chh, 0);
+    if (camx > end - cww * 1.1) doStat(camx, cww, chh, 1);
+    if (!extralife) doLife(camx, cww, chh);
     distanceHandler(end, cww);
-
     if (camx < cww * 6) {
         if (camx > cww * 4) doBoardz(cww * 5.4 - camx, chh, 1);
         doSign(camx, cww, chh);
-    }
-
-    if (camx > end - cww * 6) {
-        if (camx < end - cww * 4.3) doBoardz(end - cww * 4.6 - camx, chh);
+    } else if (camx > end - cww * 6) {
+        if (camx < end - cww * 4.3) doBoardz(end - cww * 4.6 - camx, chh, 0);
         doSign(camx, cww, chh);
     }
-
     diesel ? doSmoke(camx, deltaT) : doSparks();
-    doTrt(traintime, deltaT);
-    doMrs(camx, deltaT);
-
-    if (camx < cww * 1.6) doPlot(cww/2 - camx, chh);
+    doTrt(tsmp, deltaT);
+    doMrs(camx, tsmp, deltaT);
+    if (camx < cww * 1.6) doPlot(cww/2 - camx, chh, 0);
     if (camx > end - cww * 0.4) doPlot(stat.x + cww/2 - camx, chh, 1);
-
-    progression(reach - cww * 5.5, end - cww * 10, timestamp, deltaT);
-    crashMrs(camx, deltaT);
-    crashOb(camx);
+    progression(reach - cww * 5.5, end - cww * 10, tsmp, deltaT);
+    crashup(camx);
     crashStat(camx);
-
-    if (isfps) doFPS(timestamp);
-    if (stuck) doExp(chh/2.5, deltaT);
-
+    if (isfps) doFPS(tsmp);
+    if (crash) doExp(chh/2.5, deltaT);
     uploop = requestAnimationFrame(update);
 }
 
 function reUpdate(timestamp) {
     if (allowed) {
-        let deltaT = (timestamp - relasting)/16.7;
-        if (isNaN(deltaT) || !isFinite(deltaT)) deltaT = 1;
-        relasting = timestamp;
-        if (shaki) shaker(deltaT);
+        let deltaT = (timestamp - tsmp)/16.7 || 1;
+        tsmp = timestamp;
+        cameraX += speedX;
         const [cww, chh, end, camx] = [CW, CH, ending, cameraX];
         ctx.clearRect(0, 0, cww, chh);
-        
+        handleSpeed(camx, deltaT);
         doBg(camx, cww, chh);
         doArea(camx, cww, end + cww * 1.7, chh);
         doItems(camx, cww, chh, deltaT);
-        doMrs(camx, deltaT);
+        doMrs(camx, tsmp, deltaT);
         doExp(chh/2.5, deltaT);
-
         doloop = requestAnimationFrame(reUpdate);
     } else {
-        setTimeout(() => {
-            gOver(reas);
-            allowed = true;
-        }, 250);
+        setTimeout(gOver, 250);
     }
 }
 
-function startGame() {
+async function startGame() {
     if (started) return;
     started = true;
-  
     const help = [
         '😤 You can always set Train Speed from Settings',
         '😤 Boost your Reflexes by increasing difficulty & speed',
@@ -1701,21 +1394,16 @@ function startGame() {
         '😎 Collect Graphene or ExtraLife ❤️ using 💰 button',
         '😎 Increase your XP + Slow down Monster ─ by practicing ADVANCE',
     ];
-
     on('dark');
-    const i = flor(help.length);
-    if (bgChange) climate();
-
-    setTimeout(() => showPopup(help[i]) , 500);
-
-    setTimeout(() => {
-        loadCp();
-        off('dark', 'progi');
-        on('gameCanvasX', 'envy');
-        if (musicOn) fadeInMusic(1);
-        update();
-        flash();
-    }, 3500);
+    await wait(500);
+    showPopup(help[flor(help.length)]);
+    await wait(3500);
+    loadCp();
+    off('dark', 'progi');
+    on('gameCanvasX', 'envy');
+    if (musicOn) fadeInMusic(1);
+    update();
+    flash();
 }
 
 ele('startBtn').addEventListener('click', () => {
@@ -1723,7 +1411,7 @@ ele('startBtn').addEventListener('click', () => {
         off('menuxBtn');
         gameMusic.currentTime ='0';
         startGame();
-        setTimeout(() => showPopup('🔥 Time for the Torgue 🔥') , 4500);
+        setTimeout(() => showPopup('🔥 Time for the Torgue 🔥'), 4500);
     } else {
         showPopup('Please Choose All the Skins for the GamePlay First...!');
     }
@@ -1740,23 +1428,20 @@ const isKey = (e, keys) => keys.includes(e.key) || keys.includes(e.code);
 window.addEventListener('keydown', (e) => {
     if (isKey(e, ['Space'])) e.preventDefault();
     if (isKey(e, ['m', 'M'])) musicToggle();
-    if (isKey(e, ['p', 'P'])) sideToggle();
     if (isKey(e, ['c', 'C'])) collects();
-
+    if (isKey(e, ['p', 'P'])) sideToggle();
     if (isKey(e, ['Space', 'Shift', 's', 'S']) && !pressT) {
         swicher();
         pressT = true;
-        if (stord) storyNext();
+        storyNext();
     }
-
     if (isKey(e, ['ArrowRight', 'd', 'D'])) {
         righto = true;
-        if (opend) pagerx();
+        pagerx(1);
     }
-
     if (isKey(e, ['ArrowLeft', 'a', 'A'])) {
         lefto = true;
-        if (opend) pagerx(1);
+        pagerx(-1);
     }
 });
 
@@ -1803,9 +1488,5 @@ ele('coll').addEventListener('pointerdown', (e) => {
     e.preventDefault();
     collects();
 });
-
-setupSelector( ele('speedSlider') , document.querySelectorAll('#speedSlider + .selecter .selectX') , gett('trEdit') ?? 2 , 2);
-
-setupSelector( ele('difiSlider') , document.querySelectorAll('#difiSlider + .selecter .selectX') , gett('mrsEdit') ?? 6 );
 
 // _______________________________________ EXAGGERATION _______________________________________
