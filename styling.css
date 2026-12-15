@@ -12,7 +12,7 @@
     -webkit-tap-highlight-color: transparent;
 }
 
-button, canvas, span, h1, h2, h3, h4, h5 {
+button, canvas, span, h1, h2, h3, h4 {
     touch-action: none !important;
     outline: none;
 }
@@ -32,9 +32,10 @@ html:-webkit-full-screen, body:-webkit-full-screen, body:fullscreen, canvas {
     overflow: hidden;
 }
 
-img {width: 29%; cursor: pointer;}
+img {cursor: pointer;}
 img.selected {border: 1vh solid #32cd32;}
 #s2 img {width: 80%; margin: 3vh;}
+#s1 img {width: 29%; margin: 1vw;}
 
 #studioIntro {
     position: fixed;
@@ -254,8 +255,8 @@ img.selected {border: 1vh solid #32cd32;}
     position: absolute;
     display: none;
     font-size: 3vh;
-    top: 1vh;
-    right: 2vw;
+    top: 2vh;
+    right: 4vw;
     color: #eee;
     font-weight: 600;
 }
