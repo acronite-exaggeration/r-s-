@@ -678,11 +678,6 @@ function doExp(chh, dt) {
     mono += exup * (exuping ? 1 : -3.5);
 }
 
-function shake() {
-    turn = 0;shaki = true;
-    setTimeout(() => { shaki = false } , 1000);
-}
-
 function genSmoke(xgr, e) {
     smokers.push({
         x: xgr + train.width/2,
@@ -1158,7 +1153,9 @@ function crashup(xgr) {
         off('envy');
         audiox(2);
         monsta = { x: xgr + CW * 0.9, y: m ? k : l, speed: 0, mt: m };
-        shake();
+        turn = 0;
+        shaki = true;
+        setTimeout(() => { shaki = false } , 1000);
         setTimeout(xgrBurst,10);
         if (!extralife) {
             if (musicOn) fadeOutMusic(1);
@@ -1238,7 +1235,7 @@ async function crashStat(xgr) {
 function handleSpeed(xgr, dt) {
     if (crash) {
         if (shaki) {
-            speedX = Math.sin(turn) * 6 * editx;
+            speedX = Math.sin(turn) * 4 * editx;
             turn += 0.3926 * dt;
         } else {
             speedX = 0;
